@@ -1,0 +1,4 @@
+-r requirements_api.txt
+musdb
+museval
+tqdm

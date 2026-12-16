@@ -2,3 +2,9 @@ fastapi
 uvicorn[standard]
 python-multipart
 aiofiles
+numpy
+torch
+torchaudio
+openunmix
+librosa
+soundfile

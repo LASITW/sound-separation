@@ -2,7 +2,8 @@
 # Run with: bash run.sh
 set -e
 
-PYTHON=/Users/user/opt/anaconda3/bin/python3
+cd "$(dirname "$0")"
+PYTHON="${PYTHON:-python3}"
 
 # Install API dependencies if needed
 "$PYTHON" -m pip install -r requirements_api.txt -q
@@ -11,7 +12,7 @@ PYTHON=/Users/user/opt/anaconda3/bin/python3
 mkdir -p uploads outputs
 
 # Open browser once server is ready
-(sleep 1.5 && open http://localhost:8000) &
+(sleep 1.5 && (open http://localhost:8000 || xdg-open http://localhost:8000) >/dev/null 2>&1) &
 
 # Start the server
-"$PYTHON" -m uvicorn api.main:app --host 0.0.0.0 --port 8000 --reload
+"$PYTHON" -m uvicorn api.main:app --host 127.0.0.1 --port 8000 --reload

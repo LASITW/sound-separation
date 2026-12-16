@@ -1,41 +1,48 @@
-# Audio Source Separation - Open-Unmix Implementation
+# Audio Source Separation
 
-Complete from-scratch implementation of an Open-Unmix-like LSTM architecture for music source separation.
+Split a song into vocals, drums, bass and other, from the browser or the command line.
 
-## ✓ Implementation Complete
+The repo has two parts:
 
-All components built from scratch (no external Open-Unmix imports):
-
-- **Model**: 3-layer Bidirectional LSTM with multiplicative masking (`code/model.py`)
-- **Audio Processing**: STFT → magnitude spectrogram → phase-aware reconstruction (`code/model.py`)
-- **Dataset**: MUSDB18 loader with augmentation and balanced sampling (`code/dataset.py`)
-- **Training**: MSE loss, Adam optimizer, learning rate scheduling, early stopping (`code/train.py`)
-- **Inference**: Separation and evaluation on MUSDB18 (`code/inference.py`)
+- **The app** (`api/`, `frontend/`, `code/inference.py`): a FastAPI service and web UI that separate uploaded songs using the pretrained [Open-Unmix](https://github.com/sigsep/open-unmix-pytorch) `umxl` model.
+- **The from-scratch model** (`code/model.py`, `code/dataset.py`, `code/train.py`): my own PyTorch implementation of an Open-Unmix style BiLSTM, with a MUSDB18 data pipeline and training loop. It is a learning project, is not fully trained, and is not used by the app.
 
 ## Quick Start
 
-### 1. Install Dependencies
+### 1. Install
+
 ```bash
-pip install torch numpy librosa musdb soundfile tqdm
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements_api.txt
 ```
 
-### 2. Test Implementation
+### 2. Run the app
+
 ```bash
-python3 code/model.py        # Test model architecture
-python3 code/dataset.py      # Test dataset loader (downloads MUSDB18)
+bash run.sh
 ```
 
-### 3. Train Model
+Open http://localhost:8000. The first separation downloads the pretrained weights.
+
+### 3. Or use the command line
+
 ```bash
-python3 code/train.py
+python code/inference.py --audio input.wav --output vocals.wav --target vocals
 ```
 
-### 4. Separate Audio
+### 4. Train the from-scratch model (optional)
+
+Needs [MUSDB18](https://sigsep.github.io/datasets/musdb.html) and ffmpeg.
+
 ```bash
-python3 code/inference.py --audio input.wav --output vocals.wav --target vocals
+pip install -r requirements_train.txt
+cd code
+python model.py                                   # check the architecture
+MUSDB_PATH=/path/to/musdb18 python train.py
 ```
 
-## Architecture Overview
+## From-scratch Model Architecture
 
 ```
 Audio → STFT → Magnitude Spectrogram → 3-Layer BiLSTM → Mask → Separated Audio
@@ -73,22 +80,24 @@ Audio → STFT → Magnitude Spectrogram → 3-Layer BiLSTM → Mask → Separat
 - DataLoader yields normalized magnitudes; targets remain aligned frame/channel/frequency-wise.
 
 ### Inference (`code/inference.py`)
-- Loads checkpointed model + stored mean/std; resamples/forces stereo if needed.
-- AudioProcessor computes STFT per channel → magnitude/phase; magnitude normalized with the model’s stats.
-- Model predicts mask; mask × original (unnormalized) magnitude; ISTFT with original phase reconstructs separated audio.
+- Loads the pretrained Open-Unmix `umxl` model, not the from-scratch checkpoint.
+- Resamples to 44.1 kHz and converts mono to stereo if needed, then writes the requested stem.
+- `--evaluate` scores the pretrained model on the MUSDB18 test set with `museval`.
 
 ### How sections relate
 - Dataset produces normalized mixture/target magnitudes and the normalization stats.
 - Model consumes normalized magnitudes, applies learned mask on the original scale.
 - Training ties them together: injects stats, optimizes the mask via MSE, and checkpoints weights.
-- Inference mirrors dataset preprocessing (normalization) and model forward, then reconstructs with preserved phase.
+- Inference is separate: it runs the pretrained `umxl` model.
 
 ## Files
 
 - `code/model.py` - OpenUnmixLSTM model + AudioProcessor
 - `code/dataset.py` - MUSDB18Dataset with augmentation
 - `code/train.py` - Full training loop
-- `code/inference.py` - Inference and evaluation
+- `code/inference.py` - Separation and evaluation with pretrained `umxl`
+- `api/` - FastAPI service
+- `frontend/` - Web UI
 - `IMPLEMENTATION_GUIDE.md` - Detailed documentation
 
 ## How It Works
@@ -151,15 +160,20 @@ This repo uses an Open-Unmix–style 3-layer BiLSTM that predicts a [0,1] mask o
 - Transformer separators: strongest quality, highest memory/compute; slower to train/infer.
 - This BiLSTM spectrogram approach: balanced, simpler, lighter, predictable latency; quality is moderate but hardware-friendly.
 
-## Expected Performance
+## Target Performance (from the Open-Unmix paper)
 
-After full training on MUSDB18:
-- Vocals: ~6-7 dB SDR
-- Drums: ~5-6 dB SDR
-- Bass: ~4-5 dB SDR
-- Other: ~3-4 dB SDR
+Published Open-Unmix scores on the MUSDB18 test set (median SDR in dB, higher is better). These are **not measured results from this repo**.
+
+| Stem | UMX (trained on MUSDB18) | UMXL (extra training data, used by the app) |
+|---|---|---|
+| Vocals | 6.32 | 7.21 |
+| Drums | 5.73 | 7.15 |
+| Bass | 5.23 | 6.02 |
+| Other | 4.02 | 4.89 |
+
+Source: [open-unmix-pytorch](https://github.com/sigsep/open-unmix-pytorch). UMX is the target for the from-scratch model in this repo, which has only been trained for 4 epochs so far and has no SDR score yet.
 
 ## References
 
-- Open-Unmix Paper: https://arxiv.org/abs/1810.12947
+- Open-Unmix Paper: https://doi.org/10.21105/joss.01667
 - MUSDB18: https://github.com/sigsep/sigsep-mus-db

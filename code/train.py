@@ -5,6 +5,7 @@ from torch.utils.data import DataLoader
 import numpy as np
 from pathlib import Path
 import json
+import os
 from tqdm import tqdm
 import logging
 
@@ -313,9 +314,10 @@ class Trainer:
 
 def main():
     """Main training script."""
-    # MUSDB18 dataset path - CHANGE THIS to where your MUSDB18 dataset is located
-    # Use the attached folder containing both train/ and test/
-    MUSDB_PATH = "/Users/user/Desktop/PROJECTS/sound seperation/musdb18"
+    # MUSDB18 folder containing both train/ and test/
+    MUSDB_PATH = os.environ.get(
+        "MUSDB_PATH", str(Path(__file__).resolve().parent.parent / "musdb18")
+    )
     
     # Configuration
     CONFIG = {

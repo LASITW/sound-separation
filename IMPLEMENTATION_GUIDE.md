@@ -251,15 +251,18 @@ python inference.py --evaluate
 - `gain_range`: [0.25, 1.25] - reduce if overfitting
 - `channel_swap`: 50% probability
 
-## Expected Performance
+## Target Performance (from the Open-Unmix paper)
 
-On MUSDB18 test set (after full training):
-- **Vocals**: ~6-7 dB SDR
-- **Drums**: ~5-6 dB SDR  
-- **Bass**: ~4-5 dB SDR
-- **Other**: ~3-4 dB SDR
+Published Open-Unmix scores on the MUSDB18 test set (median SDR in dB, higher is better). These are **not measured results from this repo**.
 
-(Actual values depend on training duration, data augmentation, and hyperparameters)
+| Stem | UMX (trained on MUSDB18) | UMXL (extra training data, used by the app) |
+|---|---|---|
+| Vocals | 6.32 | 7.21 |
+| Drums | 5.73 | 7.15 |
+| Bass | 5.23 | 6.02 |
+| Other | 4.02 | 4.89 |
+
+Source: [open-unmix-pytorch](https://github.com/sigsep/open-unmix-pytorch). UMX is the target for the from-scratch model in this repo, which has only been trained for 4 epochs so far and has no SDR score yet.
 
 ## Advanced: Multi-Source Training
 

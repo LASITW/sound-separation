@@ -7,9 +7,6 @@ import argparse
 import logging
 import openunmix
 
-from model import OpenUnmixLSTM, AudioProcessor
-from dataset import MUSDB18Dataset
-
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
@@ -54,7 +51,7 @@ class Separator:
         audio, sr = sf.read(audio_path)
         if sr != 44100:
             import librosa
-            audio = librosa.resample(audio, orig_sr=sr, target_sr=44100)
+            audio = librosa.resample(audio, orig_sr=sr, target_sr=44100, axis=0)
         if audio.ndim == 1:
             audio = np.stack([audio, audio], axis=0)  # (2, samples)
         else:

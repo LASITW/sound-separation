@@ -3,3 +3,9 @@
 /code/__pycache__
 /api/__pycache__
 /eval_results
+.DS_Store
+uploads/
+outputs/
+*.pth
+*.pt
+.venv/
